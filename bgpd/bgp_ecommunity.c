@@ -1184,7 +1184,7 @@ static char *_ecommunity_ecom2str(struct ecommunity *ecom, int format, int filte
 		uint8_t *end = data + ecom->unit_size;
 		size_t len = end - data;
 
-		/* Sanity check for extended communities lenght, to avoid
+		/* Sanity check for extended communities length, to avoid
 		 * overrun when dealing with bits, e.g. ptr_get_be64().
 		 */
 		if (len < ecom->unit_size) {
@@ -1345,25 +1345,34 @@ static char *_ecommunity_ecom2str(struct ecommunity *ecom, int format, int filte
 
 				++pnt;
 				memcpy(&flags, pnt, 2);
+				flags = ntohs(flags);
 				++pnt;
 				++pnt;
 
 				memcpy(&l2mtu, pnt, 2);
+				l2mtu = ntohs(l2mtu);
 
-				snprintf(encbuf, sizeof(encbuf),
-					 "L2: P flag:%c, B Flag %c, C word %c, MTU %d",
+				snprintf(encbuf, sizeof(encbuf), "L2: Cflags %s%s%s%s, MTU %d",
+					 (CHECK_FLAG(flags,
+						     ECOMMUNITY_EVPN_SUBTYPE_LAYER2_ATTR_CONTROL_WORD_FLAG) ||
+					  CHECK_FLAG(flags,
+						     ECOMMUNITY_EVPN_SUBTYPE_LAYER2_ATTR_PRIMARY_PE_FLAG) ||
+					  CHECK_FLAG(flags,
+						     ECOMMUNITY_EVPN_SUBTYPE_LAYER2_ATTR_BACKUP_PE_FLAG))
+						 ? ""
+						 : "none",
 					 CHECK_FLAG(flags,
 						    ECOMMUNITY_EVPN_SUBTYPE_LAYER2_ATTR_PRIMARY_PE_FLAG)
-						 ? 'Y'
-						 : 'N',
+						 ? "P"
+						 : "",
 					 CHECK_FLAG(flags,
 						    ECOMMUNITY_EVPN_SUBTYPE_LAYER2_ATTR_BACKUP_PE_FLAG)
-						 ? 'Y'
-						 : 'N',
+						 ? "B"
+						 : "",
 					 CHECK_FLAG(flags,
 						    ECOMMUNITY_EVPN_SUBTYPE_LAYER2_ATTR_CONTROL_WORD_FLAG)
-						 ? 'Y'
-						 : 'N',
+						 ? "C"
+						 : "",
 					 l2mtu);
 			} else
 				unk_ecom = true;

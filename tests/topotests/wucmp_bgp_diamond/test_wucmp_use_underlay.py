@@ -37,9 +37,9 @@ def build_topo(tgen):
     """
     Build a diamond topology:
           r1 (AS 65001)
-         /  \
+         / \\
         r2  r3 (AS 65002/65003)
-         \  /
+         \\ /
           r4 (AS 65004)
 
     All nodes have eBGP sessions with their directly connected peers.
@@ -275,6 +275,42 @@ def test_use_of_underlay_route():
     assert (
         result is None
     ), "Route 10.1.1.1/32 on r1 does not have expected underlay weights"
+
+
+def test_show_bgp_bestpath_json():
+    """
+    Test that 'show bgp bestpath json' command returns the correct bestpath settings.
+
+    Since r1 has 'bgp bestpath as-path multipath-relax' configured, the JSON output
+    should show asPathMultiPathRelax: true.
+    """
+    tgen = get_topogen()
+
+    if tgen.routers_have_failure():
+        pytest.skip(tgen.errors)
+
+    r1 = tgen.gears["r1"]
+
+    step("Verify 'show bgp bestpath json' output on r1")
+
+    output = json.loads(r1.vtysh_cmd("show bgp bestpath json"))
+
+    # r1 has 'bgp bestpath as-path multipath-relax' configured
+    # Check that the JSON output reflects this
+    expected = {
+        "default": {
+            "bestPath": {
+                "asPathMultiPathRelax": True,
+                "asPathMultiPathRelaxAsSet": False,
+                "deterministicMed": False,
+            }
+        }
+    }
+
+    result = topotest.json_cmp(output, expected)
+    assert (
+        result is None
+    ), "show bgp bestpath json output does not match expected: {}".format(result)
 
 
 def test_modify_bandwidth_extended_community():
